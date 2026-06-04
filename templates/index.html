@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ServiceNow Ticket Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: min(1000px, 100%);
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.08);
+            padding: 28px;
+            margin: 16px;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #1f2937;
+        }
+
+        .tabs, .subtabs {
+            display: flex;
+            border-bottom: 1px solid #d1d5db;
+            margin-bottom: 20px;
+        }
+
+        .tab-button, .subtab-button {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-button.active, .subtab-button.active {
+            border-bottom: 2px solid #2563eb;
+            color: #2563eb;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .dashboard-screen {
+            display: none;
+        }
+
+        .dashboard-screen.active {
+            display: block;
+        }
+
+        .chat-form, .admin-form {
+            display: grid;
+            gap: 12px;
+        }
+
+        input[type="text"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid #d1d5db;
+            font-size: 16px;
+        }
+
+        button {
+            width: fit-content;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            background-color: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .chat-output {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            border-radius: 18px;
+            padding: 14px 18px;
+            max-width: 100%;
+            line-height: 1.5;
+        }
+
+        .message.user {
+            background: #e0f2fe;
+            align-self: flex-end;
+        }
+
+        .message.bot {
+            background: #eef2ff;
+            align-self: flex-start;
+        }
+
+        .ticket-card {
+            border: 1px solid #d1d5db;
+            border-radius: 14px;
+            padding: 16px;
+            background: #ffffff;
+        }
+
+        .ticket-card h3 {
+            margin: 0 0 8px;
+            font-size: 18px;
+        }
+
+        .ticket-card p {
+            margin: 4px 0;
+        }
+
+        .footer-note {
+            margin-top: 20px;
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .welcome-screen {
+            text-align: center;
+        }
+
+        .welcome-screen button {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="welcomeScreen" class="welcome-screen active">
+            <h1>Welcome to this page</h1>
+            <p>Click Next to open the ticket dashboard.</p>
+            <button id="nextBtn">Next</button>
+        </div>
+
+        <div id="dashboardScreen" class="dashboard-screen">
+            <h1>ServiceNow Ticket Dashboard</h1>
+            <div class="tabs">
+                <button class="tab-button active" data-tab="view">View Ticket</button>
+                <button class="tab-button" data-tab="add-user">Add User</button>
+                <button class="tab-button" data-tab="admin">Admin</button>
+            </div>
+
+            <div id="view-tab" class="tab-content active">
+                <div class="chat-form">
+                    <label for="userId">Enter user ID:</label>
+                    <input id="userId" type="text" placeholder="e.g. ave" list="userids" />
+                    <datalist id="userids"></datalist>
+                    <button id="submitBtn">Get Ticket Info</button>
+                    <button id="exportBtn" style="display:none;">Export to Excel</button>
+                </div>
+
+                <div class="chat-output" id="chatOutput"></div>
+                <div class="footer-note">
+                    Enter a user ID to view their tickets.
+                </div>
+            </div>
+
+            <div id="add-user-tab" class="tab-content">
+                <form class="admin-form" id="addNewUserForm">
+                    <label for="newUserId">User ID:</label>
+                    <input id="newUserId" type="text" required />
+
+                    <label for="newUserEmail">Email:</label>
+                    <input id="newUserEmail" type="email" required />
+
+                    <button type="submit">Add User</button>
+                </form>
+            </div>
+
+            <div id="admin-tab" class="tab-content">
+                <div class="subtabs">
+                    <button class="subtab-button active" data-subtab="add-user">Add User</button>
+                    <button class="subtab-button" data-subtab="remove-user">Remove User</button>
+                </div>
+
+                <div id="add-user" class="tab-content active">
+                    <form class="admin-form" id="addUserForm">
+                        <label for="adminUserId">User ID:</label>
+                        <input id="adminUserId" type="text" required />
+
+                        <label for="adminTicketNumber">Ticket Number:</label>
+                        <input id="adminTicketNumber" type="text" required />
+
+                        <label for="adminTicketType">Type:</label>
+                        <input id="adminTicketType" type="text" placeholder="incident, request, change" required />
+
+                        <label for="adminTicketState">State:</label>
+                        <input id="adminTicketState" type="text" placeholder="completed, open, in_progress" required />
+
+                        <label for="adminTicketStatus">Status:</label>
+                        <input id="adminTicketStatus" type="text" placeholder="completed, open, closed" required />
+
+                        <label for="adminTicketSummary">Summary:</label>
+                        <textarea id="adminTicketSummary" rows="3" placeholder="Ticket summary"></textarea>
+
+                        <button type="submit">Submit</button>
+                    </form>
+                </div>
+
+                <div id="remove-user" class="tab-content">
+                    <form class="admin-form" id="removeUserForm">
+                        <label for="removeUserId">User ID to remove:</label>
+                        <input id="removeUserId" type="text" required />
+                        <button type="submit">Remove User</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="footer-note">
+                This app is made by Aveek Sinha.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const dashboardScreen = document.getElementById('dashboardScreen');
+        const nextBtn = document.getElementById('nextBtn');
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const subtabButtons = document.querySelectorAll('.subtab-button');
+        const submitBtn = document.getElementById('submitBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const userIdInput = document.getElementById('userId');
+        const chatOutput = document.getElementById('chatOutput');
+        const userIdsList = document.getElementById('userids');
+        const addUserForm = document.getElementById('addUserForm');
+        const removeUserForm = document.getElementById('removeUserForm');
+        const addNewUserForm = document.getElementById('addNewUserForm');
+
+        function showScreen(screen) {
+            welcomeScreen.classList.toggle('active', screen === 'welcome');
+            dashboardScreen.classList.toggle('active', screen === 'dashboard');
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('#dashboardScreen .tab-content').forEach(tab => tab.classList.remove('active'));
+            tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+
+            if (tabName === 'admin') {
+                showSubTab('add-user');
+            }
+        }
+
+        function showSubTab(subtabName) {
+            document.querySelectorAll('#admin-tab .tab-content').forEach(tab => tab.classList.remove('active'));
+            subtabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.subtab === subtabName));
+            document.getElementById(subtabName).classList.add('active');
+        }
+
+        function updateUserOptions(users) {
+            userIdsList.innerHTML = '';
+            users.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user;
+                userIdsList.appendChild(option);
+            });
+        }
+
+        async function refreshUserOptions() {
+            try {
+                const response = await fetch('/api/users');
+                if (!response.ok) return;
+                const data = await response.json();
+                updateUserOptions(data.users || []);
+            } catch (err) {
+                console.warn('Could not refresh user list', err);
+            }
+        }
+
+        function addMessage(text, role = 'bot') {
+            const message = document.createElement('div');
+            message.className = `message ${role}`;
+            message.textContent = text;
+            chatOutput.appendChild(message);
+            message.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+
+        function addTicketCard(ticket) {
+            const card = document.createElement('div');
+            card.className = 'ticket-card';
+            card.innerHTML = `
+                <h3>${ticket.number} — ${ticket.type}</h3>
+                <p><strong>State:</strong> ${ticket.state || 'Unknown'}</p>
+                <p><strong>Status:</strong> ${ticket.status || 'Unknown'}</p>
+                <p><strong>Summary:</strong> ${ticket.summary || 'No description'}</p>
+            `;
+            chatOutput.appendChild(card);
+            card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+
+        async function fetchTickets(userId) {
+            addMessage(`Looking up tickets for user ID: ${userId}`, 'user');
+            submitBtn.disabled = true;
+            chatOutput.innerHTML = '';
+            try {
+                const response = await fetch('/api/tickets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    addMessage(`Error: ${data.error || 'Unable to retrieve tickets.'}`);
+                    return;
+                }
+
+                addMessage(`Found ${data.total_tickets} tickets for ${data.user}.`);
+                if (data.tickets.length === 0) {
+                    addMessage('No tickets were found.');
+                    exportBtn.style.display = 'none';
+                    return;
+                }
+
+                data.tickets.forEach(ticket => addTicketCard(ticket));
+                exportBtn.style.display = 'inline-block';
+                exportBtn.onclick = () => window.open(`/api/export_excel?user_id=${encodeURIComponent(userId)}`, '_blank');
+            } catch (err) {
+                addMessage(`Request failed: ${err.message}`);
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        nextBtn.addEventListener('click', () => {
+            showScreen('dashboard');
+            showTab('view');
+            refreshUserOptions();
+        });
+
+        submitBtn.addEventListener('click', () => {
+            const userId = userIdInput.value.trim();
+            if (!userId) {
+                addMessage('Please enter a user ID before submitting.');
+                return;
+            }
+            fetchTickets(userId);
+        });
+
+        userIdInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                submitBtn.click();
+            }
+        });
+
+        addUserForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const data = {
+                user_id: document.getElementById('adminUserId').value.trim(),
+                ticket_number: document.getElementById('adminTicketNumber').value.trim(),
+                ticket_type: document.getElementById('adminTicketType').value.trim(),
+                ticket_state: document.getElementById('adminTicketState').value.trim(),
+                ticket_status: document.getElementById('adminTicketStatus').value.trim(),
+                summary: document.getElementById('adminTicketSummary').value.trim()
+            };
+
+            try {
+                const response = await fetch('/api/add_user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    alert(result.message || 'User added successfully!');
+                    addUserForm.reset();
+                    refreshUserOptions();
+                } else {
+                    alert(`Error: ${result.error}`);
+                }
+            } catch (err) {
+                alert(`Request failed: ${err.message}`);
+            }
+        });
+
+        removeUserForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const userId = document.getElementById('removeUserId').value.trim();
+            if (!userId) {
+                alert('Please enter a user ID.');
+                return;
+            }
+
+            const confirmed = confirm(`Remove user ${userId} and all tickets?`);
+            if (!confirmed) return;
+
+            try {
+                const response = await fetch('/api/remove_user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    alert(result.message || 'User removed successfully.');
+                    removeUserForm.reset();
+                    refreshUserOptions();
+                } else {
+                    alert(`Error: ${result.error}`);
+                }
+            } catch (err) {
+                alert(`Request failed: ${err.message}`);
+            }
+        });
+
+        addNewUserForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const data = {
+                user_id: document.getElementById('newUserId').value.trim(),
+                email: document.getElementById('newUserEmail').value.trim()
+            };
+
+            try {
+                const response = await fetch('/api/add_user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    alert(result.message || 'User added successfully!');
+                    addNewUserForm.reset();
+                    refreshUserOptions();
+                } else {
+                    alert(`Error: ${result.error}`);
+                }
+            } catch (err) {
+                alert(`Request failed: ${err.message}`);
+            }
+        });
+
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => showTab(button.dataset.tab));
+        });
+
+        subtabButtons.forEach(button => {
+            button.addEventListener('click', () => showSubTab(button.dataset.subtab));
+        });
+
+        showScreen('welcome');
+    </script>
+</body>
+</html>
